@@ -45,7 +45,7 @@ export function scoresAt(
 ): number[] {
   const target = state.record[field] as number[];
   const from = state.record.playEntranceAnimation
-    ? data.dimensions.map((d) => d.min)
+    ? data.dimensions.map((d) => (d.reverse ? d.max : d.min))
     : (state.previous[field] as number[]);
   const p = smooth(state.localMs / transitionMs);
   if (p === 1) return [...target];

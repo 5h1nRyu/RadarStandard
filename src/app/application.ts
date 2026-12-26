@@ -25,6 +25,7 @@ export class Application {
   presentation = !!window.__VIDEO_EXPORT_REQUEST__;
   exporting = !!window.__VIDEO_EXPORT_REQUEST__;
   seed = 12345;
+  onEdit?: () => void;
   private selected: string | null = null;
   private raf = 0;
   private lastTs: number | null = null;
@@ -74,7 +75,10 @@ export class Application {
     });
     bindSplitter(root.querySelector('.splitter')!, root.querySelector('.workspace')!);
     bindInteractions(this.stage, {
-      enabled: () => !this.presentation && !this.busy,
+      enabled: () =>
+        !this.presentation &&
+        !this.busy &&
+        (!this.onEdit || document.getElementById('app')?.dataset.tab === '4'),
       selected: (id) => this.select(id, true),
       get: (id) => this.layout.components.find((c) => c.id === id),
       update: (id, patch, end) => {
@@ -100,6 +104,7 @@ export class Application {
       if (e.key === 'Escape' && !this.exporting) this.setPresentation(false);
       if (
         e.key === 'Delete' &&
+        !this.stage.host.closest('[hidden]') &&
         this.selected &&
         !this.presentation &&
         !(e.target as HTMLElement).closest('input,textarea,select')
@@ -138,7 +143,7 @@ export class Application {
         this.notice.hidden = true;
       }, 6000);
   }
-  private async load(loader: () => Promise<Project>): Promise<void> {
+  async load(loader: () => Promise<Project>): Promise<void> {
     if (this.busy) throw new Error('正在加载，请稍候');
     this.busy = true;
     this.editor.el.inert = true;
@@ -245,7 +250,10 @@ export class Application {
     try {
       await this.renderTail;
       await this.stage.setTheme(id, this.seed);
-      if (this.project) this.project.manifest.theme = id;
+      if (this.project) {
+        this.project.manifest.theme = id;
+        this.onEdit?.();
+      }
       await this.render();
     } finally {
       this.playing = playing;
@@ -323,6 +331,7 @@ export class Application {
     return `radar-standard:v1:${this.project?.manifest.name ?? 'blank'}`;
   }
   private changed(): void {
+    this.onEdit?.();
     try {
       localStorage.setItem(this.storageKey(), JSON.stringify(this.layout));
     } catch {

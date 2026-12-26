@@ -103,7 +103,7 @@ export function parseDataset(input: unknown): Dataset {
       if (kind === 'images') {
         if (!Array.isArray(v) || v.some((p) => typeof p !== 'string'))
           fail(`${id}.${key} 必须是图片路径数组`);
-        (v as string[]).forEach(assetPath);
+        (v as string[]).filter(Boolean).forEach(assetPath);
       }
     }
   });

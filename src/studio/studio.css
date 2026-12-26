@@ -1,0 +1,380 @@
+body.studio {
+  --mint: #78dfc0;
+  --line: #2b3743;
+  --panel: #171f29;
+  background: #10161e;
+  color: #edf3fa;
+  font-family: 'Segoe UI', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif;
+  font-size: 13px;
+  color-scheme: dark;
+}
+.studio #app {
+  display: grid;
+  grid-template-rows: 60px 50px minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) clamp(390px, 32vw, 520px);
+}
+.top,
+#tabs,
+#filebar,
+.tools,
+.file,
+.brand,
+.line,
+.screen-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.top,
+#tabs {
+  grid-column: 1/-1;
+  padding: 0 24px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+}
+.top {
+  justify-content: space-between;
+}
+.studio button {
+  background: #222e3a;
+  border-color: #354452;
+  padding: 8px 14px;
+  white-space: nowrap;
+}
+.studio button:hover {
+  border-color: var(--mint);
+  color: var(--mint);
+}
+.studio .main,
+.studio .primary {
+  background: var(--mint);
+  border-color: var(--mint);
+  color: #112c26;
+  font-weight: 600;
+}
+.studio .main:hover,
+.studio .primary:hover {
+  background: #a1f6dd;
+  color: #10161e;
+}
+.studio .brand {
+  border: none;
+  background: none;
+  font-size: 18px;
+  font-weight: 650;
+  padding: 0;
+}
+.brand svg,
+.overline {
+  color: var(--mint);
+}
+.brand small,
+.overline {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 2px;
+}
+#filebar input {
+  width: 220px;
+  background: transparent;
+  border: 1px solid transparent;
+  font-size: 14px;
+}
+#filebar input:hover {
+  border-color: #495e70;
+}
+.studio small,
+#stats,
+.tools span {
+  font-size: 12px;
+  color: #92a5b6;
+}
+#filebar small {
+  margin-right: 10px;
+}
+#tabs {
+  gap: 20px;
+}
+#tabs button {
+  height: 100%;
+  border: none;
+  background: none;
+  border-radius: 0;
+  color: #aabacb;
+  font-size: 13px;
+  padding: 0 9px;
+}
+#tabs button.active {
+  color: var(--mint);
+  box-shadow: inset 0 -2px var(--mint);
+}
+#stats {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+#home {
+  grid-area: 2/1/4/-1;
+  overflow: auto;
+  background: radial-gradient(ellipse at 70% 15%, #192e33, transparent 65%);
+}
+.landing {
+  max-width: 1040px;
+  margin: 6vh auto;
+  padding: 0 36px;
+}
+.hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line);
+}
+.hero h1 {
+  font-size: 42px;
+  letter-spacing: -1px;
+  margin: 16px 0;
+}
+.hero .tools {
+  margin: 36px 0;
+}
+.hero button {
+  font-size: 14px;
+  padding: 13px 20px;
+}
+.landing .links {
+  margin: 20px 0 44px;
+}
+.landing .recent {
+  display: block;
+  width: 100%;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin: 5px 0;
+}
+.studio p {
+  color: #9caebf;
+  line-height: 1.8;
+}
+.studio .workspace {
+  grid-area: 3/1/4/2;
+  display: block;
+  overflow: hidden;
+}
+.studio .screen {
+  height: 100%;
+  background: #0d131a;
+}
+.studio .sidebar,
+.studio .splitter,
+.studio .editor-header {
+  display: none;
+}
+.studio #app[data-tab='4'] .workspace {
+  display: grid;
+  grid-column: 1/-1;
+}
+.studio #app[data-tab='4'] :is(.sidebar, .splitter) {
+  display: block;
+  background: var(--panel);
+}
+#page {
+  grid-area: 3/2/4/3;
+  border-left: 1px solid var(--line);
+  padding: 18px 24px 32px;
+  overflow: auto;
+  background: var(--panel);
+}
+#app:is([data-tab='0'], [data-tab='1']) #page {
+  grid-column: 1/-1;
+  display: flex;
+  flex-direction: column;
+  padding: 22px 32px;
+  background: #111923;
+}
+#page h1 {
+  font-size: 23px;
+  margin: 0;
+}
+.tools {
+  margin: 14px 0;
+  flex-wrap: wrap;
+}
+#page > .tools {
+  flex: none;
+}
+.scroll {
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+.studio table {
+  border-collapse: separate;
+  border-spacing: 0;
+  white-space: nowrap;
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+}
+.studio th,
+.studio td {
+  font-size: 12px;
+  padding: 5px 8px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+.studio th {
+  background: #23303e;
+  color: #b1c6d7;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: 12px 14px;
+}
+.studio td {
+  background: #171f29;
+}
+.studio tr:hover td {
+  background: #1e2b35;
+}
+.studio td input {
+  min-width: 90px;
+  border-color: transparent;
+  background: transparent;
+}
+.studio td input:hover,
+.studio td input:focus {
+  border-color: #40736d;
+}
+.studio td:nth-child(2) input {
+  min-width: 136px;
+}
+.studio td:first-child,
+.studio th:first-child {
+  position: sticky;
+  left: 0;
+}
+.studio #app[data-tab='0'] :is(td, th):nth-child(2) {
+  position: sticky;
+  left: 55px;
+}
+.studio #app[data-tab='0'] :is(td, th):first-child {
+  min-width: 55px;
+}
+.file img {
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+}
+.studio .tick {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  margin: 10px 0;
+  font-size: 12px;
+}
+.tick input {
+  width: auto;
+  accent-color: var(--mint);
+  margin: 0;
+}
+#page .tools input[type='number'] {
+  width: 64px;
+}
+#page .tools input[type='text'] {
+  flex: 1;
+}
+#page .tools select {
+  width: 110px;
+}
+.axis,
+.line {
+  border-top: 1px solid var(--line);
+}
+.axis {
+  padding-bottom: 14px;
+}
+.bounds {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+.bounds b {
+  display: block;
+  margin-top: 4px;
+  color: #e1eaf5;
+}
+.line {
+  padding: 8px 0;
+  gap: 5px;
+}
+.line input {
+  width: 64px;
+  margin: 0;
+}
+.line small {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.studio .line button,
+.studio .axis button {
+  padding: 6px 9px;
+}
+.studio .line button:first-child {
+  max-width: 40%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.studio .screen-toolbar {
+  height: 58px;
+}
+#jump {
+  flex: 1;
+  max-width: 300px;
+  min-width: 0;
+}
+#jump select {
+  margin: 0;
+}
+#status {
+  overflow-wrap: anywhere;
+}
+.studio.presentation #app,
+.studio.presentation #app[data-tab='4'] .workspace {
+  display: block;
+}
+.studio.presentation :is(#tabs, .top, #page, .sidebar, .splitter, .screen-toolbar) {
+  display: none !important;
+}
+.studio.presentation .workspace {
+  height: 100%;
+}
+.studio .notice {
+  pointer-events: none;
+}
+
+.studio .sidebar section:nth-of-type(2) .button-grid {
+  display: none;
+}
+.studio #app:not([data-tab='4']) .stage {
+  pointer-events: none;
+}
+.studio #app:not([data-tab='4']) .component {
+  outline: none;
+}
+.studio #app:not([data-tab='4']) .component::after,
+.studio #app:not([data-tab='4']) .resize-handle {
+  display: none;
+}
+.studio #app[data-tab='0'] td input {
+  margin: 0;
+}
+.studio #app[data-tab='0'] td {
+  padding: 3px 6px;
+}
+.studio #app[data-tab='0'] td input[type='number'] {
+  width: 78px;
+}
+.studio .line input[type='number'] {
+  margin: 0;
+}

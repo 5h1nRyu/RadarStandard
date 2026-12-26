@@ -34,7 +34,8 @@ export function drawRadar(
     return { x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r, cos: Math.cos(a), sin: Math.sin(a) };
   };
   const normalized = (value: number, i: number) =>
-    (value - data.dimensions[i].min) / (data.dimensions[i].max - data.dimensions[i].min);
+    (data.dimensions[i].reverse ? data.dimensions[i].max - value : value - data.dimensions[i].min) /
+    (data.dimensions[i].max - data.dimensions[i].min);
   // Reserve measured label space, including scores beyond the configured maximum.
   // Changing aspect ratio must not crop the labels at the edge of the component.
   data.dimensions.forEach((dimension, i) => {
@@ -81,7 +82,9 @@ export function drawRadar(
     }
     ctx!.stroke();
   }
-  for (let level = 1; level <= 5; level++) polygon(Array(n).fill(level / 5), theme.radar.grid, 1.3);
+  const grid = Math.min(20, Math.max(1, data.grid ?? 5));
+  for (let level = 1; level <= grid; level++)
+    polygon(Array(n).fill(level / grid), theme.radar.grid, 1.3);
   ctx.strokeStyle = theme.radar.grid;
   ctx.lineWidth = 1.3 * scale;
   for (let i = 0; i < n; i++) {
@@ -103,7 +106,8 @@ export function drawRadar(
     const p = point(i, Math.max(radius, radius * norm) + 30 * scale);
     ctx.textAlign = Math.abs(p.cos) < 0.2 ? 'center' : p.cos > 0 ? 'left' : 'right';
     ctx.textBaseline = 'middle';
-    ctx.fillStyle = norm >= 1.1999 ? theme.radar.highlight : theme.radar.text;
+    ctx.fillStyle =
+      data.highlight !== false && norm >= 1.1999 ? theme.radar.highlight : theme.radar.text;
     ctx.font = `600 ${theme.radar.labelSize * scale}px ${theme.radar.font}`;
     ctx.fillText(data.dimensions[i].label, p.x, p.y + 14 * scale);
     ctx.font = `500 ${theme.radar.valueSize * scale}px ${theme.radar.mono}`;

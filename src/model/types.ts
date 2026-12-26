@@ -22,6 +22,7 @@ export interface Dimension {
   average: number;
   format?: 'number' | 'percent';
   decimals?: number;
+  reverse?: boolean;
 }
 export interface PlayerRecord {
   id: string;
@@ -35,6 +36,9 @@ export interface Dataset {
   version: 1;
   name: string;
   defaultDuration: number;
+  morphMs?: number;
+  grid?: number;
+  highlight?: boolean;
   fields: Record<string, FieldDefinition>;
   dimensions: Dimension[];
   rankStages: { label: string; total: number }[];

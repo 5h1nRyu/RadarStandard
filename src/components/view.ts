@@ -98,14 +98,16 @@ export class ComponentView {
           ? state?.record[c.binding.field]
           : null;
     this.el.style.visibility =
-      presentation && c.type === 'verticalText' && c.binding.source === 'field' && !value
+      presentation &&
+      ((c.type === 'verticalText' && c.binding.source === 'field' && !value) ||
+        (['ranks', 'rankImages'].includes(c.type) && !data?.rankStages.length))
         ? 'hidden'
         : '';
     const key = JSON.stringify([state?.index, c.binding, c.width, c.height, value, theme.id]);
     if (this.canvas && state && data && c.binding.source === 'field') {
       drawRadar(
         this.canvas,
-        scoresAt(state, data, c.binding.field, theme.morphMs),
+        scoresAt(state, data, c.binding.field, data.morphMs ?? theme.morphMs),
         data,
         theme,
         state.record.hideAvg === true,
@@ -147,7 +149,7 @@ export class ComponentView {
       if (this.title) this.title.textContent = String(state.record.name ?? '');
       const values =
         c.type === 'info'
-          ? scoresAt(state, data, c.binding.field, theme.morphMs)
+          ? scoresAt(state, data, c.binding.field, data.morphMs ?? theme.morphMs)
           : Array.isArray(value)
             ? value
             : [];

@@ -82,6 +82,34 @@ export class Stage {
     seedTime = 0,
   ): Promise<void> {
     this.surface.classList.toggle('editing', !presentation);
+    const card = state?.record.studioCard;
+    if (typeof card === 'string') {
+      const image = state?.record.studioImage;
+      const components: Layout['components'] = [];
+      if (typeof image === 'string' && image)
+        components.push({
+          id: '__cardImage',
+          type: 'image',
+          binding: { source: 'fixed', value: image },
+          width: 1920,
+          height: 1080,
+          x: 0,
+          y: 0,
+          z: 0,
+        });
+      if (card)
+        components.push({
+          id: '__card',
+          type: 'text',
+          binding: { source: 'fixed', value: card },
+          width: 1600,
+          height: 200,
+          x: 160,
+          y: 440,
+          z: 1,
+        });
+      layout = { ...layout, components };
+    }
     const ids = new Set(layout.components.map((c) => c.id));
     for (const [id, view] of this.views)
       if (!ids.has(id)) {
@@ -90,7 +118,8 @@ export class Stage {
       }
     layout.components.forEach((c, order) => {
       let view = this.views.get(c.id);
-      if (!view) {
+      if (!view || view.el.dataset.type !== c.type) {
+        view?.el.remove();
         view = new ComponentView(c.id, c.type);
         this.views.set(c.id, view);
         this.componentHost.append(view.el);

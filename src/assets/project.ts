@@ -18,9 +18,12 @@ async function jsonResponse(url: string): Promise<unknown> {
     throw new Error(`JSON 格式不正确：${url}`);
   }
 }
-class FolderAssets implements AssetSource {
+export class FolderAssets implements AssetSource {
   private urls = new Map<string, string>();
-  constructor(private files: Map<string, File>) {}
+  private files: Map<string, File>;
+  constructor(files: Map<string, File>) {
+    this.files = files;
+  }
   resolve(path: string): string {
     assetPath(path);
     const file = this.files.get(path);
@@ -38,7 +41,10 @@ class FolderAssets implements AssetSource {
   }
 }
 class RemoteAssets implements AssetSource {
-  constructor(private base: URL) {}
+  private base: URL;
+  constructor(base: URL) {
+    this.base = base;
+  }
   resolve(path: string): string {
     return new URL(assetPath(path).split('/').map(encodeURIComponent).join('/'), this.base).href;
   }
@@ -50,7 +56,8 @@ export function imagePaths(data: Dataset, layout: Layout): string[] {
     for (const [field, definition] of Object.entries(data.fields)) {
       const value = r[field];
       if (definition.kind === 'image' && typeof value === 'string' && value) paths.add(value);
-      if (definition.kind === 'images' && Array.isArray(value)) value.forEach((p) => paths.add(p));
+      if (definition.kind === 'images' && Array.isArray(value))
+        value.forEach((p) => p && paths.add(p));
     }
   for (const c of layout.components)
     if (['image', 'icon'].includes(c.type) && c.binding.source === 'fixed' && c.binding.value)
