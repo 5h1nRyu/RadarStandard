@@ -4,16 +4,11 @@ Windows 和 Linux x64 免安装雷达图动画编辑器。保留经典玻璃、N
 
 [桌面版使用指南](docs/desktop.md) · [网页兼容模式](docs/web-v1.md) · [v1 数据格式](docs/work-format.md)
 
-### 制作流程
+### 2.1 制作流程
 
-1. 新建工程，导出 Excel 样表并填入选手数据，或直接粘贴含表头的表格。
-2. 按选手姓名、队伍和赛事阶段匹配素材。
-3. 设置雷达指标、刻度、均值和优劣方向。
-4. 编排选手顺序、换队入场、片头说明和片尾。
-5. 在 1920×1080 画布调整组件，切换主题并预览。
-6. 保存 .radar 工程或 .radartpl 模板，导出 1080p / 4K MP4 或 PNG。
+从空白画布添加组件，按组件创建或选择独立字段，再填写数据和导入素材。所有记录共用一张表，不强制填写姓名或添加雷达图。每张雷达图可以绑定不同列并使用单独的刻度配置。删除组件会保留未使用列。旧工程和内置示例沿用原编辑方式。
 
-内置示例使用 40 位选手、8 维数据、3 页自动说明，时长 210.5 秒。图片是占位素材。
+构建时同时生成独立的 release/RadarStandard-Example.zip。也可以单独运行 node scripts/example.mjs 生成示例。解压后按 README.txt 从空白工程开始测试。
 
 ### 开发与构建
 
@@ -37,6 +32,8 @@ npm run build
 npx playwright-core install chromium
 npm run test:browser
 ELECTRON_PATH="$PWD/release/RadarStandard-Linux-x64/RadarStandard" PACKAGED=1 node tests/desktop.mjs
+unzip -oq release/RadarStandard-Example.zip -d work/sample
+ELECTRON_PATH="$PWD/release/RadarStandard-Linux-x64/RadarStandard" PACKAGED=1 node tests/flat.mjs
 ~~~
 
 在有图形桌面的普通用户会话运行桌面测试。测试使用临时用户目录，模拟本地文件对话框，实际读写工程、模板、Excel、PNG 和 MP4。浏览器测试可用 CHROMIUM_PATH 指定浏览器。
@@ -44,7 +41,7 @@ ELECTRON_PATH="$PWD/release/RadarStandard-Linux-x64/RadarStandard" PACKAGED=1 no
 ### 代码入口
 
 - src/studio/model.ts 管理表格转换、指标刻度、分组入场，并生成兼容 v1 的播放记录。
-- src/studio/files.ts 读写工程包、模板和表格。src/studio/ui.ts 管理六个工作页面。
+- src/studio/files.ts 读写工程包、模板和表格。src/studio/ui.ts 管理工作页面，flat.ts 和 configure.ts 负责单表数据、逐组件绑定和配置。
 - src/app、src/components、src/themes 提供预览和成片共享的渲染器。
 - desktop/main.cjs 负责本地资源协议、窗口和文件读写。preload.cjs 限定桌面接口。
 - desktop/output.cjs 在独立离屏窗口按绝对时间取帧，通过管道送入 FFmpeg。内置两套主题可以直接定位到指定时间。新增依赖前序帧的主题时，需为桌面片段和单帧输出实现预推进。网页端的顺序协议保持不变。

@@ -76,5 +76,6 @@ def build(system):
     print(dest, hashlib.sha256(dest.read_bytes()).hexdigest())
 
 
+subprocess.run(["node", "scripts/example.mjs"], check=True)
 for platform in pins:
     build(platform)

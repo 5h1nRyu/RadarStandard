@@ -29,6 +29,7 @@ if (window.renderSource) {
 
     const data = app.project!.data;
     const playerIds = new Set(doc.data.records.map((p) => p.id));
+    if (doc.flat && !playerIds.size) playerIds.add('preview');
     let offset = 0;
     const players: number[] = [];
     for (const row of data.records) {

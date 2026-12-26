@@ -73,6 +73,7 @@ export class ComponentView {
     pixelScale: number,
     selected: boolean,
   ): void {
+    if (data?.views?.[c.id]) data = { ...data, ...data.views[c.id] };
     const def = COMPONENTS[c.type];
     const s = Math.min(c.width / def.width, c.height / def.height);
     Object.assign(this.el.style, {
@@ -110,7 +111,7 @@ export class ComponentView {
         scoresAt(state, data, c.binding.field, data.morphMs ?? theme.morphMs),
         data,
         theme,
-        state.record.hideAvg === true,
+        state.record.hideAvg === true || data.showAverage === false,
         c.width,
         c.height,
         s,
@@ -132,7 +133,10 @@ export class ComponentView {
       );
       this.text.style.fontSize = `${baseSize * fit}px`;
     }
-    if (this.image && assets) this.setImage(this.image, value, assets);
+    if (this.image && assets) {
+      this.setImage(this.image, value, assets);
+      this.el.classList.toggle('missing-picture', !!data?.views && !value && !presentation);
+    }
     if (this.fill && state && c.binding.source === 'timeline') {
       const progress = c.binding.scope === 'global' ? state.globalProgress : state.itemProgress;
       this.fill.style.width = c.type === 'progress' ? `${progress * 100}%` : '100%';
@@ -146,7 +150,10 @@ export class ComponentView {
     ) {
       const count = c.type === 'info' ? data.dimensions.length : data.rankStages.length;
       if (this.cells.length !== count) this.buildCells(count, c.type);
-      if (this.title) this.title.textContent = String(state.record.name ?? '');
+      if (this.title) {
+        this.title.hidden = !!data.views;
+        this.title.textContent = String(state.record.name ?? '');
+      }
       const values =
         c.type === 'info'
           ? scoresAt(state, data, c.binding.field, data.morphMs ?? theme.morphMs)

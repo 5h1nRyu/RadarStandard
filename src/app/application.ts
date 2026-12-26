@@ -95,7 +95,7 @@ export class Application {
       if (!this.presentation && !this.busy) e.preventDefault();
     });
     root.addEventListener('drop', (e) => {
-      if (this.presentation || this.busy) return;
+      if (this.presentation || this.busy || this.project?.data.views) return;
       e.preventDefault();
       const file = e.dataTransfer?.files[0];
       if (file) void this.importLayout(file).catch(this.report);
@@ -260,7 +260,7 @@ export class Application {
       this.startLoop();
     }
   }
-  private select(id: string | null, front = false): void {
+  select(id: string | null, front = false): void {
     this.selected = id;
     if (front && id) this.reorder(id, true);
     this.editor.updateLayout(this.layout, id);

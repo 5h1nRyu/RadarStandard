@@ -378,3 +378,97 @@ body.studio {
 .studio .line input[type='number'] {
   margin: 0;
 }
+.creator {
+  background: #18212c;
+  color: #eef3fa;
+  border: 1px solid #43516a;
+  border-radius: 16px;
+  padding: 24px;
+  width: min(680px, 90vw);
+  max-height: 88vh;
+  overflow: auto;
+}
+.creator::backdrop {
+  background: #040a13ac;
+}
+.creator .tools input:not([type='number'], [type='checkbox']),
+.creator .tools select {
+  flex: 1;
+  width: auto;
+}
+.creator input[type='number'] {
+  width: 78px;
+  margin: 0;
+}
+.creator input[type='checkbox'] {
+  width: auto;
+}
+.creator .fieldrow {
+  padding: 8px;
+  background: #101822;
+  border-radius: 6px;
+}
+.creator .fieldrow strong {
+  flex: 1;
+  min-width: 90px;
+}
+.creator .error {
+  color: #ffb89f;
+}
+.studio .flat .sidebar section:first-of-type {
+  display: none;
+}
+.studio .flat .sidebar {
+  flex-direction: column;
+}
+.studio .flat .sidebar section:nth-of-type(3) {
+  order: -1;
+}
+.studio .flat[data-tab='4'] .sidebar {
+  display: flex !important;
+}
+.studio.presentation .flat[data-tab='4'] .sidebar {
+  display: none !important;
+}
+.shelf {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  max-height: 210px;
+  overflow: auto;
+  flex: none;
+  margin-bottom: 18px;
+}
+.shelf figure {
+  margin: 0;
+  width: 110px;
+  text-align: center;
+  background: #1b2735;
+  padding: 10px;
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+.shelf img {
+  width: 80px;
+  height: 72px;
+  object-fit: contain;
+}
+.file select {
+  min-width: 140px;
+}
+#page details {
+  padding-top: 18px;
+  color: var(--mint);
+}
+.flat .component.missing-picture {
+  background: #8294ac20;
+  border: 3px dashed #8594ac;
+}
+.flat .component.missing-picture::before {
+  content: '图片';
+  position: absolute;
+  inset: 40% 0;
+  text-align: center;
+  color: #a5b9ce;
+  font-size: 28px;
+}

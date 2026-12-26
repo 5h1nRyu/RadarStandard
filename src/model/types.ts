@@ -39,6 +39,17 @@ export interface Dataset {
   morphMs?: number;
   grid?: number;
   highlight?: boolean;
+  showAverage?: boolean;
+  views?: Record<
+    string,
+    {
+      dimensions: Dimension[];
+      rankStages: { label: string; total: number }[];
+      grid: number;
+      highlight: boolean;
+      showAverage: boolean;
+    }
+  >;
   fields: Record<string, FieldDefinition>;
   dimensions: Dimension[];
   rankStages: { label: string; total: number }[];

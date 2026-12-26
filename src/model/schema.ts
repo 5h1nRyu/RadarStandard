@@ -47,17 +47,18 @@ export function parseManifest(input: unknown): WorkManifest {
     theme,
   };
 }
-export function parseDataset(input: unknown): Dataset {
+export function parseDataset(input: unknown, custom = false): Dataset {
   const d = object(input, '数据');
   if (d.version !== 1) fail('数据版本必须为 1');
   const fields = object(d.fields, 'fields');
-  if (!Object.keys(fields).length) fail('请至少定义一个字段');
+  if (!custom && !Object.keys(fields).length) fail('请至少定义一个字段');
   for (const [key, value] of Object.entries(fields)) {
     const f = object(value, `字段 ${key}`);
     string(f.label, `${key}.label`);
     if (!['text', 'image', 'numbers', 'images'].includes(String(f.kind))) fail(`${key}.kind 无效`);
   }
-  if (!Array.isArray(d.dimensions) || d.dimensions.length < 3) fail('dimensions 至少需要三个维度');
+  if (!Array.isArray(d.dimensions) || (!custom && d.dimensions.length < 3))
+    fail('dimensions 至少需要三个维度');
   d.dimensions.forEach((value, i) => {
     const v = object(value, `维度 ${i + 1}`);
     string(v.label, '维度名称');
@@ -176,7 +177,9 @@ export function validateBindings(layout: Layout, data: Dataset): void {
       fail(`${COMPONENTS[c.type].label} 的绑定字段「${c.binding.field}」不存在或类型不匹配`);
     if (c.type === 'radar' || c.type === 'info' || c.type === 'ranks' || c.type === 'rankImages') {
       const expected =
-        c.type === 'radar' || c.type === 'info' ? data.dimensions.length : data.rankStages.length;
+        c.type === 'radar' || c.type === 'info'
+          ? (data.views?.[c.id] ?? data).dimensions.length
+          : (data.views?.[c.id] ?? data).rankStages.length;
       for (const r of data.records)
         if (
           !Array.isArray(r[c.binding.field]) ||

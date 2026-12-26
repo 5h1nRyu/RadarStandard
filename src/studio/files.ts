@@ -63,16 +63,22 @@ export async function pack(doc: DocumentV2, files: Media, template = false) {
   const d = structuredClone(doc);
   if (template) {
     d.template = true;
-    d.stageIcons = d.data.records[0].rankImages as string[] | undefined;
+    if (d.flat)
+      d.flat.pool = d.flat.pool.filter((p) =>
+        d.layout.components.some((c) => c.binding.source === 'fixed' && c.binding.value === p),
+      );
+    d.stageIcons = d.data.records[0]?.rankImages as string[] | undefined;
     d.data.records = [];
   }
   const limit = 512 * 1024 * 1024;
   const entries: Record<string, Uint8Array> = Object.create(null);
   entries['project.json'] = strToU8(JSON.stringify(d));
   let size = entries['project.json'].length;
+  if (size > limit) throw Error('工程数据超过 512 MB');
   for (const path of new Set([
     ...imagePaths(d.data, d.layout),
     ...(d.stageIcons ?? []),
+    ...(d.flat?.pool ?? []),
     d.openingImage,
     d.endingImage,
   ])) {
@@ -98,8 +104,8 @@ export function unpack(bytes: Uint8Array) {
   const doc: DocumentV2 = JSON.parse(strFromU8(entries['project.json']));
   if (doc.version !== 2) throw Error('不支持此工程版本');
   if (doc.template) {
-    doc.data.records = [blankRow(doc.data, 'new-1', '选手 1')];
-    if (doc.stageIcons) doc.data.records[0].rankImages = doc.stageIcons;
+    doc.data.records = doc.flat ? [] : [blankRow(doc.data, 'new-1', '选手 1')];
+    if (!doc.flat && doc.stageIcons) doc.data.records[0].rankImages = doc.stageIcons;
     delete doc.stageIcons;
     doc.name += ' · 新作品';
     delete doc.template;
@@ -137,7 +143,12 @@ export async function parseText(text: string) {
     skipEmptyLines: 'greedy',
     delimitersToGuess: [',', '\t', ';'],
   });
-  if (parsed.errors.length) throw Error('表格解析失败，请检查分隔符及引号');
+  if (
+    parsed.errors.some(
+      (e) => e.code !== 'UndetectableDelimiter' || parsed.data.some((r) => r.length !== 1),
+    )
+  )
+    throw Error('表格解析失败，请检查分隔符及引号');
   return parsed.data;
 }
 export async function excel(d: DocumentV2) {

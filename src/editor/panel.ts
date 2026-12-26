@@ -1,3 +1,4 @@
+import { labels } from '../studio/configure.ts';
 import { COMPONENTS } from '../model/registry.ts';
 import { THEMES } from '../themes/index.ts';
 import {
@@ -152,13 +153,13 @@ export class EditorPanel {
         button.className = `component-list-item ${c.id === selected ? 'active' : ''}`;
         const binding =
           c.binding.source === 'field'
-            ? c.binding.field
+            ? (this.data?.fields[c.binding.field]?.label ?? c.binding.field)
             : c.binding.source === 'timeline'
               ? c.binding.scope === 'item'
                 ? '当前进度'
                 : '全局进度'
               : '固定内容';
-        button.textContent = `${COMPONENTS[c.type].label} · ${binding}`;
+        button.textContent = `${this.data?.views ? labels[c.type] : COMPONENTS[c.type].label} · ${binding}`;
         this.list.append(button);
       });
     this.inspect(layout.components.find((c) => c.id === selected));
@@ -177,13 +178,20 @@ export class EditorPanel {
     };
     const meta = document.createElement('p');
     meta.className = 'hint';
-    meta.textContent = `${COMPONENTS[c.type].label} · ${c.id}`;
+    meta.textContent = `${this.data?.views ? labels[c.type] : COMPONENTS[c.type].label} · ${c.id}`;
     this.inspector.append(meta);
-    this.inspector.append(
-      bindingControl(c.type, this.data, c.binding, (binding) =>
-        run(() => this.actions.update(c.id, { binding })),
-      ).el,
-    );
+    if (this.data?.views) {
+      const btn = document.createElement('button');
+      btn.dataset.act = 'configure:' + c.id;
+      btn.textContent = '配置内容与字段';
+      btn.className = 'wide primary';
+      this.inspector.append(btn);
+    } else
+      this.inspector.append(
+        bindingControl(c.type, this.data, c.binding, (binding) =>
+          run(() => this.actions.update(c.id, { binding })),
+        ).el,
+      );
     const grid = document.createElement('div');
     grid.className = 'property-grid';
     for (const [key, name] of Object.entries({

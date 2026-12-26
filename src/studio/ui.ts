@@ -1,3 +1,9 @@
+import { fresh, used, missing, numeric, resolveImage, title, importRows } from './flat.ts';
+import { configure, labels } from './configure.ts';
+import { assetPath } from '../model/schema.ts';
+import { checkStaticImage } from '../assets/static-image.ts';
+import { decodeImage } from '../assets/project.ts';
+import type { ComponentType } from '../model/types.ts';
 import './studio.css';
 import type { Application } from '../app/application.ts';
 import { importFolder, loadWork } from '../assets/project.ts';
@@ -107,10 +113,204 @@ export async function start(app: Application) {
     queue = queue.then(action).catch(app.report);
     return queue;
   };
+  function flatPage() {
+    const cols = used(doc),
+      flat = doc.flat!,
+      rows = doc.data.records;
+    const unused = flat.columns.filter((f) => !cols.includes(f));
+    const table = (keys: string[], lines: string[]) =>
+      '<div class="scroll"><table><thead><tr>' +
+      keys.map((k) => '<th>' + esc(k) + '</th>').join('') +
+      '</tr></thead><tbody>' +
+      lines.join('') +
+      '</tbody></table></div>';
+    const tr = (s: string[]) => '<tr>' + s.map((v) => '<td>' + v + '</td>').join('') + '</tr>';
+    if (tab === 0)
+      return (
+        '<h1>记录数据</h1><p>按表头匹配字段，多余列会忽略。图片列可填写文件名，也可以稍后在素材页指定。</p>' +
+        '<div class="tools">' +
+        btn('read', '导入 Excel / CSV', 'main') +
+        btn('clipboard', '粘贴表格') +
+        btn('sample', '导出 Excel 样表') +
+        btn('newRow', '＋ 记录') +
+        '记录名称' +
+        select('display', flat.display ?? '', {
+          '': '自动编号',
+          ...Object.fromEntries(cols.filter((c) => c.kind !== 'image').map((c) => [c.id, c.label])),
+        }) +
+        '</div>' +
+        (cols.length
+          ? ''
+          : '<p>当前没有字段。可在「设计」添加动态组件，或仅添加记录控制播放时长。</p>') +
+        table(
+          ['序号', ...cols.map((f) => f.label + (f.kind === 'image' ? ' · 图片' : '')), '操作'],
+          rows.map((r, i) =>
+            tr([
+              String(i + 1),
+              ...cols.map((f) => input('cell:' + i + ':' + f.id, r[f.id])),
+              btn('delRow:' + i, '删除'),
+            ]),
+          ),
+        ) +
+        (unused.length
+          ? '<details><summary>未使用字段 · ' +
+            unused.length +
+            '（保留原始数据，可在设计中重新选用）</summary>' +
+            unused
+              .map(
+                (f) =>
+                  '<div class="tools">' +
+                  esc(f.label) +
+                  btn('purge:' + f.id, '清理字段') +
+                  '</div>',
+              )
+              .join('') +
+            '</details>'
+          : '')
+      );
+    const pictures = cols.filter((f) => f.kind === 'image');
+    const pool = flat.pool;
+    const url = (p: string) => esc(app.project!.assets.resolve(p));
+    return (
+      '<h1>素材库</h1><p>可以提前导入图片。表格中的图片文件名会自动匹配，同一张图片可重复使用。相同文件名会替换原图。</p><div class="tools">' +
+      btn('library', '导入图片', 'main') +
+      btn('directory', '导入文件夹') +
+      '共 ' +
+      pool.length +
+      ' 张</div>' +
+      '<div class="shelf">' +
+      pool
+        .map(
+          (p) =>
+            '<figure><img src="' +
+            url(p) +
+            '"><figcaption>' +
+            esc(p.slice(6)) +
+            '</figcaption></figure>',
+        )
+        .join('') +
+      '</div>' +
+      (pictures.length
+        ? '<h2>逐行指定图片</h2>' +
+          table(
+            ['记录', ...pictures.map((f) => f.label)],
+            rows.map((r, i) =>
+              tr([
+                esc(title(doc, r, i)),
+                ...pictures.map((f) => {
+                  const p = resolveImage(doc, r[f.id]);
+                  return (
+                    '<div class="file">' +
+                    (p ? '<img src="' + url(p) + '">' : '') +
+                    select('cell:' + i + ':' + f.id, p, {
+                      '': r[f.id] && !p ? '缺失 · ' + r[f.id] : '未选择',
+                      ...Object.fromEntries(pool.map((p) => [p, p.slice(6)])),
+                    }) +
+                    '</div>'
+                  );
+                }),
+              ]),
+            ),
+          )
+        : '<p>尚无动态图片字段，已导入的图片仍可用于固定组件。</p>')
+    );
+  }
+  async function flatAction(kind: string, id: string) {
+    const d = structuredClone(doc),
+      flat = d.flat!,
+      media = new Map(files);
+    if (kind === 'configure') {
+      const old = d.layout.components.find((c) => c.id === id);
+      const type = old?.type ?? ($<HTMLSelectElement>('#component-type').value as ComponentType);
+      const selected = await configure(d, type, old);
+      if (!selected) return;
+      await apply(d);
+      mark();
+      paint();
+      app.select(selected);
+      $('#inspector').scrollIntoView({ block: 'nearest' });
+      return;
+    }
+    if (kind === 'read' || kind === 'clipboard') {
+      let rows: unknown[][];
+      if (kind === 'read') {
+        const [f] = await pick('.xlsx,.xls,.csv,.tsv');
+        if (!f) return;
+        rows = await sheet(f);
+      } else rows = await parseText(await navigator.clipboard.readText());
+      importRows(d, rows);
+      if (
+        doc.data.records.length &&
+        !confirm(
+          '用 ' + d.data.records.length + ' 条新记录替换当前表格？包含未使用字段的数据也会被替换。',
+        )
+      )
+        return;
+    } else if (kind === 'sample') {
+      const cols = used(d);
+      if (!cols.length) throw Error('请先创建字段');
+      const x = await import('@e965/xlsx');
+      const book = x.utils.book_new();
+      const ws = x.utils.aoa_to_sheet([
+        cols.map((f) => f.label),
+        ...d.data.records.map((r) => cols.map((f) => r[f.id] ?? '')),
+      ]);
+      ws['!cols'] = cols.map(() => ({ wch: 20 }));
+      x.utils.book_append_sheet(book, ws, '记录');
+      download(new Blob([x.write(book, { type: 'array', bookType: 'xlsx' })]), '数据样表.xlsx');
+      return;
+    } else if (kind === 'newRow') d.data.records.push({ id: crypto.randomUUID() });
+    else if (kind === 'delRow') d.data.records.splice(Number(id), 1);
+    else if (kind === 'purge') {
+      if (used(d).some((c) => c.id === id) || !confirm('永久删除此列及其中的全部数据？')) return;
+      flat.columns = flat.columns.filter((f) => f.id !== id);
+      d.data.records.forEach((r) => delete r[id]);
+    } else if (kind === 'library' || kind === 'directory') {
+      const list = (await pick('image/*', true, kind === 'directory')).filter((f) =>
+        /\.(png|jpg|jpeg|svg|webp)$/i.test(f.name),
+      );
+      if (!list.length) return;
+      for (const file of list) {
+        const path = assetPath('media/' + file.name);
+        const copy = await pickImage(file);
+        const url = URL.createObjectURL(copy);
+        try {
+          await checkStaticImage(url, path);
+          await decodeImage(url);
+        } finally {
+          URL.revokeObjectURL(url);
+        }
+        if (!flat.pool.includes(path)) flat.pool.push(path);
+        media.set(path, copy);
+      }
+    }
+    await apply(d, media);
+    mark();
+    paint();
+    if (kind === 'read' || kind === 'clipboard') seek(Number(!!(doc.opening || doc.openingImage)));
+    if (kind === 'newRow') $('.scroll').scrollTop = 1e8;
+  }
+
+  $('#add-btn').addEventListener(
+    'click',
+    (e) => {
+      if (!doc?.flat) return;
+      e.stopImmediatePropagation();
+      void run(() => action('configure'));
+    },
+    true,
+  );
   function sync() {
     if (!doc) return;
     doc.layout = structuredClone(app.layout);
     doc.theme = app.stage.theme.id;
+    if (doc.flat) {
+      const live = new Set(
+        doc.layout.components.filter((c) => c.binding.source === 'field').map((c) => c.id),
+      );
+      for (const id in doc.flat.links) if (!live.has(id)) delete doc.flat.links[id];
+      if (!used(doc).some((f) => f.id === doc.flat!.display)) doc.flat.display = undefined;
+    }
   }
   function mark(value = true) {
     dirty = value;
@@ -155,18 +355,16 @@ export async function start(app: Application) {
   async function open(key: string) {
     if (!confirmLeave()) return;
     let next: DocumentV2, media: Media;
-    if (['demo', 'new', 'legacy'].includes(key)) {
+    if (key === 'new') {
+      next = fresh();
+      media = new Map();
+    } else if (['demo', 'legacy'].includes(key)) {
       const list = key === 'legacy' ? await pick('', true, true) : [];
       if (key === 'legacy' && !list.length) return;
       const p = list.length ? await importFolder(list) : await loadWork('example');
       try {
         next = fromProject(p, !list.length);
-        media = key === 'new' ? new Map() : await collect(p);
-        if (key === 'new') {
-          next.name = '未命名工程';
-          next.data.records = [blankRow(next.data, crypto.randomUUID(), '选手 1')];
-          next.intro = false;
-        }
+        media = await collect(p);
       } finally {
         p.assets.dispose();
       }
@@ -191,7 +389,7 @@ export async function start(app: Application) {
         ['new', 'demo', 'legacy'].includes(key) ? 'detach' : 'accept',
       );
     mark(false);
-    show(key === 'demo' ? 4 : 0);
+    show(key === 'demo' || next.flat ? 4 : 0);
   }
   async function save(mode: string) {
     sync();
@@ -212,8 +410,8 @@ export async function start(app: Application) {
     home.hidden = false;
     bar.innerHTML = '';
     const history = (await desktop?.history()) ?? [];
-    home.innerHTML = `<div class="landing"><div class="hero"><div><div class="overline">RADAR STANDARD　 /　 02</div><h1>制作雷达图动画</h1><p>导入选手数据，编排出场顺序，预览并导出视频。</p><div class="tools">${btn('new', '＋　新建工程', 'main')}${btn('open', '打开工程或模板')}</div></div><svg viewBox="0 0 400 320" width="400" height="320">${[1, 0.8, 0.6, 0.4, 0.2].map((s) => `<path d="M0 -135 95 -95 135 0 95 95 0 135 -95 95 -135 0 -95 -95Z" fill="none" stroke="#36585d" transform="translate(200,160) scale(${s})"/>`).join('')}<path d="M200 25V295 M65 160H335 M105 65L295 255 M105 255L295 65" stroke="#36585d"/><path d="M200 47 266 94 349 160 269 229 200 252 92 268 135 160 120 80Z" fill="#4edbc433" stroke="#64e2c2" stroke-width="3"/><path d="M200 81 280 80 261 160 286 246 200 218 155 205 86 160 161 121Z" fill="none" stroke="#efb575" stroke-width="2"/><circle r="5" cx="349" cy="160" fill="#64e2c2"/></svg></div>
- <div class="tools links">${btn('demo', '查看赛季示例　↗')}${btn('legacy', '导入 v1 作品文件夹')}${desktop ? btn('recover', '恢复自动备份') : ''}</div>
+    home.innerHTML = `<div class="landing"><div class="hero"><div><div class="overline">RADAR STANDARD　 /　 02</div><h1>制作雷达图动画</h1><p>添加组件，绑定字段，再导入数据和素材。</p><div class="tools">${btn('new', '＋　新建工程', 'main')}${btn('open', '打开工程或模板')}</div></div><svg viewBox="0 0 400 320" width="400" height="320">${[1, 0.8, 0.6, 0.4, 0.2].map((s) => `<path d="M0 -135 95 -95 135 0 95 95 0 135 -95 95 -135 0 -95 -95Z" fill="none" stroke="#36585d" transform="translate(200,160) scale(${s})"/>`).join('')}<path d="M200 25V295 M65 160H335 M105 65L295 255 M105 255L295 65" stroke="#36585d"/><path d="M200 47 266 94 349 160 269 229 200 252 92 268 135 160 120 80Z" fill="#4edbc433" stroke="#64e2c2" stroke-width="3"/><path d="M200 81 280 80 261 160 286 246 200 218 155 205 86 160 161 121Z" fill="none" stroke="#efb575" stroke-width="2"/><circle r="5" cx="349" cy="160" fill="#64e2c2"/></svg></div>
+ <div class="tools links">${btn('demo', '查看赛季示例 · 旧版流程')}${btn('legacy', '导入 v1 作品文件夹')}${desktop ? btn('recover', '恢复自动备份') : ''}</div>
  <h2>最近打开</h2>${history.length ? history.map((p, i) => btn('recent:' + i, esc(p), 'recent')).join('') : '<p>保存或打开过的工程会显示在这里。</p>'}</div>`;
   }
   function show(i: number) {
@@ -232,9 +430,14 @@ export async function start(app: Application) {
       btn('save', '保存', 'main') +
       btn('as', '另存为') +
       btn('template', '保存模板');
+    root.classList.toggle('flat', !!doc.flat);
+    $('#add-binding').parentElement!.hidden = !!doc.flat;
+    $('#add-btn').textContent = doc.flat ? '配置并添加组件' : '＋ 添加到画布';
+    for (const opt of $<HTMLSelectElement>('#component-type').options)
+      opt.textContent = labels[opt.value as ComponentType];
     nav.innerHTML =
-      tabs
-        .map((label, j) => btn('tab:' + j, '0' + (j + 1) + '　' + label, j === tab ? 'active' : ''))
+      (doc.flat ? [4, 0, 1, 3, 5] : [0, 1, 2, 3, 4, 5])
+        .map((j, n) => btn('tab:' + j, '0' + (n + 1) + '　' + tabs[j], j === tab ? 'active' : ''))
         .join('') + '<span id="stats"></span>';
     paint();
   }
@@ -245,7 +448,12 @@ export async function start(app: Application) {
     const legacy = !data.fields.points || data.fields.points.kind !== 'numbers';
     const duration = durationOf(rendered);
     $('#stats').textContent =
-      rows.length + ' 条数据　 /　' + data.dimensions.length + ' 维　 /　' + clock(duration);
+      (doc.flat && !rows.length && used(doc).length ? '模拟预览　' : '') +
+      rows.length +
+      ' 条数据　 /　' +
+      (doc.flat ? used(doc).length + ' 字段' : data.dimensions.length + ' 维') +
+      '　 /　' +
+      clock(duration);
     jump.innerHTML = select(
       'jump',
       '',
@@ -261,7 +469,8 @@ export async function start(app: Application) {
       '<tr>' + fields.map((x) => '<td>' + x + '</td>').join('') + '</tr>';
     const header = (title: string, note: string) => `<h1>${title}</h1><p>${note}</p>`;
     let html = '';
-    if (tab === 0) {
+    if (doc.flat && tab < 2) html = flatPage();
+    else if (tab === 0) {
       const texts = Object.keys(data.fields)
         .filter((k) => data.fields[k].kind === 'text')
         .sort((a, b) => Number(b === 'name') - Number(a === 'name'));
@@ -366,17 +575,26 @@ export async function start(app: Application) {
         input('duration', data.defaultDuration / 1000, 'number') +
         '</label><label>数值形变' +
         input('morph', (data.morphMs ?? app.stage.theme.morphMs) / 1000, 'number') +
-        '</label><label>说明每页' +
-        input('introMs', doc.introMs / 1000, 'number') +
-        '</label></div>' +
-        check('intro', '自动生成最小刻度、最大刻度和均值说明', doc.intro) +
+        '</label>' +
+        (doc.flat
+          ? '</div>'
+          : '<label>说明每页' +
+            input('introMs', doc.introMs / 1000, 'number') +
+            '</label></div>' +
+            check('intro', '自动生成最小刻度、最大刻度和均值说明', doc.intro)) +
         '<label>入场动画' +
-        select('entrance', doc.entrance, {
-          team: '首位及换队时完整入场',
-          first: '仅首位完整入场',
-          all: '每人完整入场',
-          original: '保留原记录设置',
-        }) +
+        select(
+          'entrance',
+          doc.entrance,
+          doc.flat
+            ? { first: '仅首条完整入场', all: '每条完整入场' }
+            : {
+                team: '首位及换队时完整入场',
+                first: '仅首位完整入场',
+                all: '每人完整入场',
+                original: '保留原记录设置',
+              },
+        ) +
         '</label>' +
         '<div class="bounds"><label>开场标题' +
         input('opening', doc.opening) +
@@ -392,13 +610,12 @@ export async function start(app: Application) {
         (doc.endingImage ? btn('clear:endingImage', '×') : '') +
         '</div>' +
         '<div class="tools">' +
-        btn('group', '按队伍分组') +
-        btn('sort', '按首项指标排序') +
+        (doc.flat ? '' : btn('group', '按队伍分组') + btn('sort', '按首项指标排序')) +
         '</div>' +
         rows
           .map(
             (r, i) =>
-              `<div class="line">${btn('seek:' + i, esc(r.name || r.id))}<small>${esc(r.team)}</small>${input('time:' + i, r.duration ? r.duration / 1000 : '', 'number')}${arrows('row', i)}</div>`,
+              `<div class="line">${btn('seek:' + i, esc(doc.flat ? title(doc, r, i) : r.name || r.id))}<small>${esc(r.team)}</small>${input('time:' + i, r.duration ? r.duration / 1000 : '', 'number')}${arrows('row', i)}</div>`,
           )
           .join('');
     } else if (tab === 5) {
@@ -442,7 +659,7 @@ export async function start(app: Application) {
         btn('cancel', '取消') +
         '</div><p id="status"></p>';
     }
-    page.innerHTML = html;
+    page.innerHTML = doc.flat && tab === 5 ? html.replace('每位选手', '每条记录') : html;
     if ($('.scroll')) $('.scroll').scrollTo(pos[1], pos[0]);
   }
 
@@ -483,6 +700,26 @@ export async function start(app: Application) {
       if (n < 1) throw Error('时间必须大于零');
       return n;
     };
+    if (d.flat && kind === 'display') {
+      d.flat.display = v;
+      await apply(d);
+      mark();
+      paint();
+      return;
+    }
+    if (d.flat && kind === 'cell') {
+      const f = d.flat.columns.find((x) => x.id === b)!;
+      r[b] =
+        f.kind === 'number'
+          ? numeric(v, f.label)
+          : f.kind === 'image'
+            ? v.replace(/^media\//, '')
+            : v;
+      await apply(d);
+      mark();
+      if (tab === 1) paint();
+      return;
+    }
     switch (kind) {
       case 'text':
         if (b === 'name' && !v.trim()) throw Error('姓名不能为空');
@@ -638,6 +875,21 @@ export async function start(app: Application) {
     if (['open', 'new', 'demo', 'legacy', 'recover', 'recent'].includes(kind)) return open(key);
     if (kind === 'home') return welcome();
     sync();
+    if (
+      doc.flat &&
+      [
+        'configure',
+        'newRow',
+        'delRow',
+        'purge',
+        'sample',
+        'read',
+        'clipboard',
+        'library',
+        'directory',
+      ].includes(kind)
+    )
+      return flatAction(kind, id);
     if (kind === 'tab') {
       if (
         i === 4 &&
@@ -702,6 +954,7 @@ export async function start(app: Application) {
       return images(key);
     if (kind === 'render') {
       if (!desktop) throw Error('请使用桌面程序导出');
+      if (doc.flat && missing(doc)) throw Error(missing(doc));
       if (!doc.layout.components.length) throw Error('画布为空，请先添加组件');
       const end = output.end || durationOf(app.project!.data);
       const start = output.kind === 'png' ? app.timeMs : output.start;

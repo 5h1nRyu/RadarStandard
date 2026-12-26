@@ -1,7 +1,9 @@
 import type { Dataset, Layout, PlayerRecord, Project } from '../model/types.ts';
 import { parseDataset, parseLayout, validateBindings } from '../model/schema.ts';
 
+import { compileFlat, type Flat } from './flat.ts';
 export interface DocumentV2 {
+  flat?: Flat;
   version: 2;
   name: string;
   theme: string;
@@ -69,6 +71,7 @@ export function scales(d: DocumentV2) {
   });
 }
 export function compile(d: DocumentV2): Dataset {
+  if (d.flat) return compileFlat(d);
   if (d.version !== 2 || !d.name.trim() || !['manual', 'standard', 'classic'].includes(d.mode))
     throw Error('工程格式不正确');
   const data = parseDataset(d.data);
